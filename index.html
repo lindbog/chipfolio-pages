@@ -1,36 +1,27 @@
-<!doctype html><html lang="zh-CN"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>芯册 · 电子资料库</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#162b43;font:16px system-ui,"Microsoft Yahei",sans-serif}main,header{width:min(1150px,93%);margin:auto}header,.bar,article,button,nav,label,a{display:flex;align-items:center;gap:12px}header{height:76px;font-weight:700;font-size:22px}header small{font-size:14px;font-weight:500;color:#54687d;border-left:1px solid #ccd4dd;padding-left:14px}svg{width:21px;height:21px;flex:none}header svg{width:36px;height:36px;background:#165eea;color:white;padding:6px;border-radius:10px}button,a,select{cursor:pointer;font:inherit;font-size:14px;color:inherit;text-decoration:none;border:none;background:none;padding:9px;border-radius:8px}button:hover,a:hover,.on{color:#135de1;background:#e8f0ff}header button,select,em{margin-left:auto}section{position:relative;overflow:hidden;background:linear-gradient(112deg,#102d55,#144ba2);border-radius:18px;padding:34px 4%;color:white}h1{font-size:32px;margin:0 0 8px}p{color:#d1e1ff;margin:0 0 24px;font-size:14px}label{position:relative;background:white;color:#536a84;border-radius:10px;padding:0 17px;max-width:560px;height:52px}input{width:100%;min-width:0;border:none;outline:none;font:inherit}label:focus-within{box-shadow:0 0 0 3px #73baff}aside{display:flex;flex-direction:column;gap:4px}aside button{padding:12px 14px;text-align:left}em{font:13px monospace;color:#627990}.layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:28px;margin:28px 0}aside,.list{background:white;border:1px solid #e1e7ef;border-radius:14px;align-self:start;padding:12px}h3{font-size:14px;color:#65758a;margin:10px 14px}nav{flex-wrap:wrap;gap:4px}.bar{margin:0 0 14px;flex-wrap:wrap}.list{padding:0 20px}article{min-height:82px;border-bottom:1px solid #e7ecf3}article:last-child{border:0}article a:first-of-type{flex:1;min-width:0;padding:10px 0;display:block;font-size:16px;overflow-wrap:anywhere;font-weight:600}article a:first-of-type:hover{background:none}small{display:block;font-size:13px;color:#63768d;font-weight:400;margin-top:5px}i{background:#edf3ff;color:#2767ce;border-radius:10px;padding:12px;display:flex}i.draw{background:#e1f8f3;color:#00866d}select{appearance:none;background:white;border:1px solid #dde4ed}footer{padding:18px;text-align:center;color:#61748e;font-size:14px}.chip{position:absolute;width:410px;height:260px;right:0;top:-16px;color:#9dd4ff}strong{color:#1262e9} @media(max-width:900px){.chip{opacity:.17}.layout{display:block}aside{flex-direction:row;overflow:auto;white-space:nowrap;margin-bottom:16px}h3{display:none}aside button{padding:9px}article{gap:6px}.list{padding:0 10px}i{padding:6px}nav{gap:0}nav button{padding:7px}header small{display:none}h1{font-size:26px}section{padding:26px 18px}section>*{position:relative}section .chip{position:absolute}article a{padding:5px}}
-</style>
-<header><span id=logo></span>芯册<small>电子资料库</small><button id=fav>☆ 我的收藏</button></header>
-<main><section><svg class=chip viewBox="0 0 410 260" fill="none" stroke="currentColor"><defs><pattern id=g width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" opacity=".16"/></pattern><g id=pins></g></defs><path fill="url(#g)" stroke="none" d="M0 0H410V260H0Z"/><g transform="translate(220 130) scale(1 .72) rotate(35)"><use href="#pins"/><use href="#pins" transform="rotate(90)"/><use href="#pins" transform="rotate(180)"/><use href="#pins" transform="rotate(270)"/><rect x="-80" y="-80" width="160" height="160" rx="9" fill="#11418b" stroke-width="2"/><rect x="-63" y="-63" width="126" height="126" rx="4"/><circle cx="-50" cy="-50" r="4" fill="currentColor"/><text text-anchor="middle" y="6" stroke="none" fill="currentColor" font-family="monospace" font-size="23">STM32</text></g></svg><h1>电子资料库</h1><p id=summary></p><label id=search><input type=search id=q placeholder="搜索型号、文件名或类别" aria-label="搜索资料"></label></section>
-<div class=layout><aside id=cats></aside><div><div class=bar><nav id=types></nav><select id=sort aria-label="排序"><option>默认排序</option><option>名称 A–Z</option><option>文件从大到小</option></select></div><div class=list id=rows></div><footer id=count></footer></div></div></main>
-<script src=data.js></script><script>
-const $=id=>document.getElementById(id),icon=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'"/></svg>',star='M12 2l3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1Z'
-$('logo').innerHTML=icon('M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3')
-$('pins').innerHTML=Array.from({length:15},(_,j)=>'<path d="M'+(j*10-70)+' -80v-18" stroke-width="5"/><path opacity=".6" d="M'+(j*10-70)+' -98v-'+(12+Math.abs(j-7)*6)+'l'+((j-7)*8)+' -55v-100"/>').join('')
-$('search').insertAdjacentHTML('afterbegin',icon('M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6'))
-let c='',t='',only=false,saved=new Set(JSON.parse(localStorage.chipstars||'[]'))
-const groups=[...new Set(docs.map(d=>d.c))].sort(),norm=x=>x.toLowerCase().replace(/[\s_–-]/g,'')
-$('summary').textContent=docs.length+' 份资料　/　'+groups.length+' 个分类　/　'+docs.filter(d=>d.t==='工程图纸').length+' 份图纸'
-function render(){
-$('fav').className=only?'on':''
-$('cats').innerHTML='<h3>器件分类</h3>'+['',...groups].map(x=>'<button class="'+(c===x?'on':'')+'" onclick="c=this.value;render()" value="'+x+'">'+(x||'全部分类')+'<em>'+docs.filter(d=>!x||d.c===x).length+'</em></button>').join('')
-$('types').innerHTML=['','技术手册','工程图纸','应用指南','设计库'].map(x=>'<button class="'+(t===x?'on':'')+'" onclick="t=this.value;render()" value="'+x+'">'+(x||'全部资料')+'</button>').join('')
-let a=docs.filter(d=>(!only||saved.has(d.u))&&(!c||d.c===c)&&(!t||d.t===t)&&$('q').value.trim().split(/\s+/).every(k=>norm(d.n+d.f+d.c+d.t).includes(norm(k))))
-if($('sort').selectedIndex)a.sort((x,y)=>$('sort').selectedIndex===1?x.n.localeCompare(y.n,'zh'):y.s-x.s)
-$('rows').replaceChildren()
-for(let d of a){
-let r=document.createElement('article'),pdf=d.u.endsWith('.pdf'),draw=d.t==='工程图纸'
-r.innerHTML='<i class="'+(draw?'draw':'')+'">'+icon(draw?'M3 3h18v18H3zM7 17V7l10 10z':'M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h5')+'</i><a></a><button aria-label="收藏" class="'+(saved.has(d.u)?'on':'')+'">'+icon(star)+'</button><a aria-label="下载">'+icon('M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5')+'</a>'
-let [link,dl]=r.querySelectorAll('a')
-link.textContent=d.n;link.title=d.f
-link.insertAdjacentHTML('beforeend','<small>'+d.c+' · '+d.t+' · '+d.u.split('.').pop().toUpperCase()+' · '+(d.s<1048576?Math.ceil(d.s/1024)+' KB':(d.s/1048576).toFixed(1)+' MB')+'</small>')
-link.href=dl.href=d.u;dl.download=d.f;if(pdf)link.target='_blank';else link.download=d.f
-if(d.parts)for(let el of [link,dl])el.onclick=async e=>{e.preventDefault();let w=el===link?window.open():null;try{let blob=new Blob(await Promise.all(d.parts.map(async u=>{let res=await fetch(u);if(!res.ok)throw Error();return res.arrayBuffer()})),{type:'application/pdf'});if(blob.size!==d.s)throw Error();let u=URL.createObjectURL(blob);if(w)w.location=u;else Object.assign(document.createElement('a'),{href:u,download:d.f}).click();setTimeout(()=>URL.revokeObjectURL(u),180000)}catch{w?.close();alert('加载失败，请重试')}}
-r.querySelector('button').onclick=()=>{saved.has(d.u)?saved.delete(d.u):saved.add(d.u);localStorage.chipstars=JSON.stringify([...saved]);render()}
-$('rows').append(r)}
-$('count').textContent=a.length?'共 '+a.length+' 份资料':only?'没有匹配的收藏，点击星标即可收藏':'没有匹配的资料，请更换关键词或分类'
-}
-$('fav').onclick=()=>{only=!only;c=t=$('q').value='';render()};$('q').oninput=$('sort').onchange=render;render()
-</script></html>
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>芯册 · 电子资料库</title>
+<link rel="stylesheet" href="ui.css">
+<script defer src="data.js"></script><script defer src="icons.js"></script><script defer src="library.js"></script>
+</head><body>
+<aside id="rail">
+<div class="brand"><i data-icon="cpu"></i>芯册 <span>CHIPFOLIO</span><button id="close" data-icon="x" aria-label="关闭菜单"></button></div>
+<nav id="scope" aria-label="资料范围"></nav>
+<h3>器件分类</h3><nav id="categories" aria-label="器件分类"></nav>
+<footer>界面参考 <a href="https://github.com/tabler/tabler">Tabler</a><br>图标 <a href="https://github.com/tabler/tabler-icons/tree/v3.35.0">Tabler Icons</a> · <a href="Tabler-Icons-LICENSE.txt">MIT 许可</a><br>© 2020–2025 Paweł Kuna</footer>
+</aside>
+<button id="shade" aria-label="收起菜单"></button>
+<main>
+<div class="top"><button id="menu" data-icon="menu-2" aria-label="展开菜单"></button><b>芯册</b><span>资料中心</span><i data-icon="chevron-right"></i><strong id="place">全部资料</strong><button id="theme" aria-label="切换深浅色"></button></div>
+<section class="hero">
+<h1>电子资料库</h1><p id="summary"></p>
+<label class="search"><i data-icon="search"></i><input id="query" type="search" placeholder="搜索器件型号、文件名或分类" aria-label="搜索资料"><kbd>/</kbd></label>
+</section>
+<div id="types" role="group" aria-label="文档类型"></div>
+<div class="tools"><h2 id="heading"></h2><span id="num" aria-live="polite"></span>
+<label class="select"><select id="order" aria-label="资料排序"><option>默认排序</option><option>名称 A–Z</option><option>从大到小</option><option>从小到大</option></select><i data-icon="chevron-down"></i></label>
+<div class="toggle"><button id="list" data-icon="list" aria-label="列表视图"></button><button id="grid" data-icon="layout-grid" aria-label="卡片视图"></button></div></div>
+<div id="results"><div class="cols"><span>资料名称</span><span>器件分类</span><span>文件大小</span><span>操作</span></div><div id="items"></div></div>
+<div id="empty" hidden><i data-icon="folder-open"></i><p></p><button id="reset">查看全部资料</button></div>
+</main></body></html>
