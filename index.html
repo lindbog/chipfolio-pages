@@ -1,27 +1,105 @@
 <!doctype html>
-<html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>芯册 · 电子资料库</title>
-<link rel="stylesheet" href="ui.css">
-<script defer src="data.js"></script><script defer src="icons.js"></script><script defer src="library.js"></script>
-</head><body>
-<aside id="rail">
-<div class="brand"><i data-icon="cpu"></i>芯册 <span>CHIPFOLIO</span><button id="close" data-icon="x" aria-label="关闭菜单"></button></div>
-<nav id="scope" aria-label="资料范围"></nav>
-<h3>器件分类</h3><nav id="categories" aria-label="器件分类"></nav>
-<footer>界面参考 <a href="https://github.com/tabler/tabler">Tabler</a><br>图标 <a href="https://github.com/tabler/tabler-icons/tree/v3.35.0">Tabler Icons</a> · <a href="Tabler-Icons-LICENSE.txt">MIT 许可</a><br>© 2020–2025 Paweł Kuna</footer>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0a3741">
+  <title>芯册 · 电子资料库</title>
+  <link rel="icon" href="chip.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="ui.css?v=3">
+  <link rel="stylesheet" href="reader.css?v=3">
+  <script defer src="data.js"></script>
+  <script defer src="icons.js?v=3"></script>
+  <script defer src="library.js?v=3"></script>
+  <script defer src="reader.js?v=3"></script>
+</head>
+<body>
+<aside id="rail" aria-label="资料导航">
+  <div class="brand"><img src="chip.svg" width="36" height="36" alt="">芯册 <span>CHIPFOLIO</span><button id="close" data-icon="x" aria-label="关闭菜单"></button></div>
+  <nav id="scope" aria-label="资料范围"></nav>
+  <h3>器件分类</h3>
+  <nav id="categories" aria-label="器件分类"></nav>
+  <footer>
+    界面参考 <a href="https://github.com/tabler/tabler">Tabler</a> · <a href="https://github.com/tabler/tabler-icons/tree/v3.35.0">Tabler Icons</a><br>
+    © 2020–2025 Paweł Kuna · <a href="Tabler-Icons-LICENSE.txt">MIT</a><br>
+    阅读器 <a href="https://github.com/mozilla/pdf.js">Mozilla PDF.js</a> · <a href="vendor/pdfjs/credits.txt">许可</a>
+  </footer>
 </aside>
 <button id="shade" aria-label="收起菜单"></button>
 <main>
-<div class="top"><button id="menu" data-icon="menu-2" aria-label="展开菜单"></button><b>芯册</b><span>资料中心</span><i data-icon="chevron-right"></i><strong id="place">全部资料</strong><button id="theme" aria-label="切换深浅色"></button></div>
-<section class="hero">
-<h1>电子资料库</h1><p id="summary"></p>
-<label class="search"><i data-icon="search"></i><input id="query" type="search" placeholder="搜索器件型号、文件名或分类" aria-label="搜索资料"><kbd>/</kbd></label>
-</section>
-<div id="types" role="group" aria-label="文档类型"></div>
-<div class="tools"><h2 id="heading"></h2><span id="num" aria-live="polite"></span>
-<label class="select"><select id="order" aria-label="资料排序"><option>默认排序</option><option>名称 A–Z</option><option>从大到小</option><option>从小到大</option></select><i data-icon="chevron-down"></i></label>
-<div class="toggle"><button id="list" data-icon="list" aria-label="列表视图"></button><button id="grid" data-icon="layout-grid" aria-label="卡片视图"></button></div></div>
-<div id="results"><div class="cols"><span>资料名称</span><span>器件分类</span><span>文件大小</span><span>操作</span></div><div id="items"></div></div>
-<div id="empty" hidden><i data-icon="folder-open"></i><p></p><button id="reset">查看全部资料</button></div>
-</main></body></html>
+  <div class="top">
+    <button id="menu" data-icon="menu-2" aria-label="展开菜单" aria-controls="rail" aria-expanded="false"></button>
+    <b>芯册</b><button id="home">资料中心</button><i data-icon="chevron-right"></i><strong id="place">全部资料</strong>
+    <button id="backup" title="备份与导入" aria-label="备份与导入"><i data-icon="database"></i><span>本地数据</span></button>
+    <button id="theme" aria-label="切换深浅色"></button>
+  </div>
+  <section class="hero">
+    <h1>电子资料库</h1><p id="summary"></p>
+    <label class="search"><i data-icon="search"></i><input id="query" type="search" placeholder="搜索型号、类别、文件名或笔记" aria-label="搜索资料" autocomplete="off"><kbd>/</kbd></label>
+    <div id="quick" aria-label="快捷搜索"></div>
+  </section>
+  <button id="resume" hidden></button>
+  <div id="types" role="group" aria-label="文档类型"></div>
+  <div class="tools">
+    <h2 id="heading"></h2><span id="num" aria-live="polite"></span>
+    <label class="select"><select id="order" aria-label="资料排序">
+      <option>默认排序</option><option>名称 A–Z</option><option>文件最大</option><option>文件最小</option>
+    </select><i data-icon="chevron-down"></i></label>
+    <div class="toggle"><button id="list" data-icon="list" aria-label="列表视图" title="列表视图"></button><button id="grid" data-icon="layout-grid" aria-label="卡片视图" title="卡片视图"></button></div>
+  </div>
+  <div id="results">
+    <div class="cols"><span>资料名称</span><span>器件分类</span><span>文件大小</span><span>操作</span></div>
+    <div id="items"></div>
+  </div>
+  <div id="empty" hidden><i data-icon="folder-open"></i><p></p><button id="reset">查看全部资料</button></div>
+  <button id="backTop" data-icon="arrow-up" aria-label="回到顶部" hidden></button>
+</main>
+<dialog id="backupBox" class="pop" aria-labelledby="backupHeading">
+  <header><h2 id="backupHeading">本地数据</h2><button data-icon="x" aria-label="关闭" data-dismiss></button></header>
+  <p>收藏、阅读进度和笔记保存在当前浏览器中。更换设备前，请先导出备份。</p>
+  <div id="stats"></div>
+  <button class="primary" id="export"><i data-icon="file-export"></i>导出 JSON 备份</button>
+  <button class="outline" id="import"><i data-icon="file-import"></i>导入备份</button>
+  <input id="restore" type="file" accept="application/json,.json" hidden>
+  <small>导入只补充缺少的记录，已有笔记和进度优先。</small>
+  <p id="backupStatus" role="status"></p>
+</dialog>
+<dialog id="reader" aria-labelledby="readTitle">
+  <header class="reader-head">
+    <button id="return" data-icon="arrow-left" title="返回资料库" aria-label="返回资料库"></button>
+    <h2 id="readTitle"></h2>
+    <button id="compare" aria-label="对照" title="对照"><i data-icon="columns-2"></i><span>对照</span></button>
+    <button id="info" aria-label="资料与笔记" title="资料与笔记"><i data-icon="notes"></i><span>笔记</span></button>
+    <button id="mark"></button>
+    <button id="share" data-icon="link" title="复制当前页链接" aria-label="复制当前页链接"></button>
+    <a id="raw" data-icon="external-link" target="_blank" rel="noopener" aria-label="在新标签打开原件" title="在新标签打开原件"></a>
+    <a class="primary" id="download" aria-label="下载原件" title="下载原件"><i data-icon="download"></i><span>下载</span></a>
+  </header>
+  <div id="desk">
+    <div id="first" class="pane"></div>
+    <div id="second" class="pane" hidden></div>
+    <section id="details" hidden>
+      <header><h3>资料与笔记</h3><button data-icon="x" aria-label="收起资料与笔记" id="fold"></button></header>
+      <div class="details-body">
+        <div id="meta"></div><div id="tags"></div>
+        <div class="note-head"><label for="memo" id="noteLabel"></label><small id="saved"></small></div>
+        <textarea id="memo" maxlength="2000" placeholder="记下引脚、寄存器地址或调试要点…"></textarea>
+        <small>仅保存在此浏览器，分享链接不含笔记。</small>
+        <div id="annotations"></div><div id="related"></div>
+      </div>
+    </section>
+  </div>
+  <div id="notice" role="status"></div>
+</dialog>
+<dialog id="pick" class="pop" aria-labelledby="pickTitle">
+  <header><h2 id="pickTitle">选择对照资料</h2><button data-dismiss data-icon="x" aria-label="关闭"></button></header>
+  <input id="pickQuery" type="search" placeholder="搜索第二份 PDF" aria-label="搜索第二份 PDF" autocomplete="off">
+  <div id="options"></div>
+</dialog>
+<dialog id="outlineBox" class="pop" aria-labelledby="outlineTitle">
+<header><h2 id="outlineTitle">章节目录</h2><button data-dismiss data-icon="x" aria-label="关闭目录"></button></header>
+<input id="outlineQuery" type="search" placeholder="筛选章节名称" aria-label="筛选章节名称">
+<div id="chapters"></div>
+</dialog>
+<noscript>请启用 JavaScript 以浏览资料库。</noscript>
+</body></html>
