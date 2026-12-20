@@ -89,12 +89,32 @@ function resume(){
   $('resume').onclick=()=>openReader(d);
 }
 const metricsURL='https://stats.lindbog-esource.loc.cc/counts';
+let localOnly=false;
+const todayIndex=()=>Math.floor((Date.now()+28800000)/86400000);
+function deviceData(d,type){
+ const data=read('chipUsageV1',{}),day=todayIndex();
+ if(d){
+   const item=data[d.id]??={views:0,downloads:0,days:{}};
+   const pair=item.days[day]??=[0,0];
+   if(type==='v'){item.views++;pair[0]++}else{item.downloads++;pair[1]++}
+   for(const t in item.days)if(+t<day-6)delete item.days[t];
+   write('chipUsageV1',data);
+ }
+ return new Map(Object.entries(data).map(([id,item])=>{
+   let weekV=0,weekD=0;
+   for(const [t,pair] of Object.entries(item.days)){
+     if(+t>=day-6&&+t<=day){weekV+=pair[0];weekD+=pair[1]}
+   }
+   return [id,{id,views:item.views,downloads:item.downloads,weekV,weekD}];
+ }));
+}
 let counts=null,expanded=false,seq=0,applied=0;
 function totals(id){
  const n=counts?.get(id);
- return counts?'浏览 '+(n?.views||0)+'　下载 '+(n?.downloads||0):'浏览 —　下载 —';
+ return counts?(localOnly?'本机 · ':'')+'浏览 '+(n?.views||0)+'　下载 '+(n?.downloads||0):'浏览 —　下载 —';
 }
 function paintHot(){
+ document.querySelector('.hotHead strong').textContent=localOnly?'本机热门榜':'热门榜';
  const list=$('leaders');
  list.replaceChildren();
  const top=[...(counts?.values()||[])].filter(n=>byId.get(n.id)?.t==='技术手册'&&n.weekV+n.weekD>0)
@@ -111,6 +131,7 @@ function paintHot(){
    b.onclick=()=>openReader(d);list.append(b);
  });
  $('hotInfo').textContent=counts?(top.length?'技术手册按近 7 天浏览与下载点击之和排名 · 下方资料显示累计次数':'近 7 天暂无手册浏览或下载记录 · 下方为累计次数'):'正在加载全站统计…';
+ if(localOnly)$('hotInfo').textContent='全站统计暂不可用，仅显示此浏览器的记录 · '+(top.length?'按近 7 天浏览与下载点击之和排名':'打开手册后即可查看排名');
  document.querySelectorAll('.meter').forEach(el=>el.textContent=totals(el.dataset.doc));
 }
 $('hotToggle').onclick=()=>{expanded=!expanded;paintHot()};
@@ -135,16 +156,19 @@ async function syncCounts(body){
      catch{rows=await loadTotals(backupMetrics);activeMetrics=backupMetrics}
    }
    if(ticket<applied)return;
-   counts=new Map(rows.map(n=>[n.id,n]));applied=ticket;paintHot();
+   localOnly=false;counts=new Map(rows.map(n=>[n.id,n]));applied=ticket;paintHot();
  }catch{
-   if(ticket>=applied)$('hotInfo').textContent='统计暂时无法更新，稍后自动重试';
+   if(ticket>=applied){localOnly=true;counts=deviceData();paintHot()}
  }
 }
 const hits=new Map();
 function hit(d,type){
  const key=d.id+'/'+type,now=Date.now();
  if(now-(hits.get(key)||0)<3000)return;
- hits.set(key,now);syncCounts(key);
+ hits.set(key,now);
+ const saved=deviceData(d,type);
+ if(localOnly){counts=saved;paintHot()}
+ syncCounts(key);
 }
 paintHot();const initialMetrics=syncCounts();
 setInterval(()=>{if(!document.hidden)syncCounts()},60000);
