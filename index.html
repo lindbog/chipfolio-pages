@@ -6,12 +6,12 @@
   <meta name="theme-color" content="#0a3741">
   <title>芯册 · 电子资料库</title>
   <link rel="icon" href="chip.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="ui.css?v=3">
-  <link rel="stylesheet" href="reader.css?v=3">
+  <link rel="stylesheet" href="ui.css?v=4">
+  <link rel="stylesheet" href="reader.css?v=4">
   <script defer src="data.js"></script>
-  <script defer src="icons.js?v=3"></script>
-  <script defer src="library.js?v=3"></script>
-  <script defer src="reader.js?v=3"></script>
+  <script defer src="icons.js?v=4"></script>
+  <script defer src="library.js?v=4"></script>
+  <script defer src="reader.js?v=4"></script>
 </head>
 <body>
 <aside id="rail" aria-label="资料导航">
@@ -37,6 +37,11 @@
     <h1>电子资料库</h1><p id="summary"></p>
     <label class="search"><i data-icon="search"></i><input id="query" type="search" placeholder="搜索型号、类别、文件名或笔记" aria-label="搜索资料" autocomplete="off"><kbd>/</kbd></label>
     <div id="quick" aria-label="快捷搜索"></div>
+  </section>
+  <section id="hot">
+    <div class="hotHead"><strong>热门榜</strong><span>近 7 天</span><button id="hotToggle" aria-expanded="false">展开前十 ↓</button></div>
+    <div id="leaders"></div>
+    <small id="hotInfo" role="status">正在加载全站统计…</small>
   </section>
   <button id="resume" hidden></button>
   <div id="types" role="group" aria-label="文档类型"></div>

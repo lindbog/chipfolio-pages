@@ -88,6 +88,53 @@ function resume(){
   $('resume').querySelector('b').textContent=d.title;
   $('resume').onclick=()=>openReader(d);
 }
+const metricsURL='https://stats.lindbog-esource.loc.cc/counts';
+let counts=null,expanded=false,seq=0,applied=0;
+function totals(id){
+ const n=counts?.get(id);
+ return counts?'浏览 '+(n?.views||0)+'　下载 '+(n?.downloads||0):'浏览 —　下载 —';
+}
+function paintHot(){
+ const list=$('leaders');
+ list.replaceChildren();
+ const top=[...(counts?.values()||[])].filter(n=>byId.get(n.id)?.t==='技术手册'&&n.weekV+n.weekD>0)
+ .sort((a,b)=>b.weekV+b.weekD-a.weekV-a.weekD||b.weekD-a.weekD||a.id.localeCompare(b.id)).slice(0,10);
+ $('hotToggle').hidden=top.length<=3;
+ $('hotToggle').textContent=expanded?'收起 ↑':'展开前十 ↓';
+ $('hotToggle').setAttribute('aria-expanded',expanded);
+ top.slice(0,expanded?10:3).forEach((n,i)=>{
+   const d=byId.get(n.id),b=document.createElement('button');
+   b.innerHTML='<em></em><strong></strong><span></span>';
+   b.firstChild.textContent=String(i+1).padStart(2,'0');
+   b.children[1].textContent=d.title;b.title=d.title;
+   b.lastChild.textContent='浏览 '+n.weekV+' · 下载 '+n.weekD;
+   b.onclick=()=>openReader(d);list.append(b);
+ });
+ $('hotInfo').textContent=counts?(top.length?'技术手册按近 7 天浏览与下载点击之和排名 · 下方资料显示累计次数':'近 7 天暂无手册浏览或下载记录 · 下方为累计次数'):'正在加载全站统计…';
+ document.querySelectorAll('.meter').forEach(el=>el.textContent=totals(el.dataset.doc));
+}
+$('hotToggle').onclick=()=>{expanded=!expanded;paintHot()};
+async function syncCounts(body){
+ const ticket=++seq;
+ try{
+   const res=await fetch(metricsURL,{method:body?'POST':'GET',body,keepalive:!!body,credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
+   if(!res.ok)throw Error();
+   const rows=await res.json();
+   if(ticket<applied)return;
+   counts=new Map(rows.map(n=>[n.id,n]));applied=ticket;paintHot();
+ }catch{
+   if(ticket>=applied)$('hotInfo').textContent='统计暂时无法更新，稍后自动重试';
+ }
+}
+const hits=new Map();
+function hit(d,type){
+ const key=d.id+'/'+type,now=Date.now();
+ if(now-(hits.get(key)||0)<3000)return;
+ hits.set(key,now);syncCounts(key);
+}
+paintHot();syncCounts();
+setInterval(()=>{if(!document.hidden)syncCounts()},60000);
+
 function row(d,words){
   const el=document.createElement('article'), k=kinds.indexOf(d.t);
   el.className='k'+k;
@@ -103,6 +150,9 @@ function row(d,words){
   thumb.append(caption);
   el.querySelector('b').textContent=d.title;
   const small=el.querySelector('small');
+  const meter=document.createElement('div');
+  meter.className='meter';meter.dataset.doc=d.id;
+  meter.textContent=totals(d.id);small.after(meter);
   small.textContent=(grid?'':d.t+' · ')+(grid||matchMedia('(max-width:1130px)').matches?info:info.slice(0,-1)).join(' · ');
   if(hasNote(d)){
     const mark=document.createElement('span');
@@ -120,10 +170,10 @@ function row(d,words){
   }
   a.title=d.f;a.href=dl.href=d.u;
   dl.download=d.f;dl.title='下载 '+d.f;dl.setAttribute('aria-label',dl.title);
-  dl.onclick=()=>{remember(d);sidebar()};
+  dl.onclick=()=>{hit(d,"d");remember(d);sidebar()};
   if(d.pdf) {a.target='_blank';a.rel='noopener'} else a.download=d.f;
   a.onclick=e=>{
-    if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
+    if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey){hit(d,d.pdf?'v':'d');return;}
     e.preventDefault();openReader(d,page||lastPage(d),!!page);
   };
   starButton(el.querySelector('button'),d,()=>scope===1?render():sidebar());

@@ -106,7 +106,7 @@ class Pane {
     this.state.hidden=false;this.state.textContent=text;
     const link=document.createElement('a');link.href=pageLink(this.d,this.page);link.className='primary';
     if(this.d.pdf){link.target='_blank';link.rel='noopener';link.textContent='打开原件'}
-    else{link.download=this.d.f;link.textContent='下载 '+this.d.ext}
+    else{link.onclick=()=>hit(this.d,'d');link.download=this.d.f;link.textContent='下载 '+this.d.ext}
     this.state.append(link);
   }
   go(page,fromFind=false){
@@ -296,7 +296,7 @@ function compareWith(d){
   $('compare').classList.add('active');$('compare').setAttribute('aria-pressed',true);
   $('compare').querySelector('span').textContent='退出对照';$('compare').setAttribute('aria-label','退出对照模式');
   secondary=new Pane($('second'),d,lastPage(d));
-  remember(d);
+  hit(d,'v');remember(d);
 }
 function filterOptions(){
   const words=tokens($('pickQuery').value);
@@ -324,11 +324,11 @@ function openReader(d,p=lastPage(d),note=false){
   $('notice').textContent='';
   $('readTitle').textContent=d.title;$('readTitle').title=d.f;
   $('compare').hidden=$('raw').hidden=!d.pdf;
-  $('download').href=d.u;$('download').download=d.f;
+  $('download').onclick=()=>hit(d,'d');$('download').href=d.u;$('download').download=d.f;
   starButton($('mark'),d);
   setDetails(note||!narrowReader.matches||!d.pdf);
   primary=new Pane($('first'),d,page);
-  remember(d);updateDetails();
+  hit(d,'v');remember(d);updateDetails();
   if(!reader.open){
     reader.showModal();
     if(!location.hash.startsWith('#read='))history.pushState({fromList:true},'','#read='+d.id+'&p='+page);
