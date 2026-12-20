@@ -114,12 +114,26 @@ function paintHot(){
  document.querySelectorAll('.meter').forEach(el=>el.textContent=totals(el.dataset.doc));
 }
 $('hotToggle').onclick=()=>{expanded=!expanded;paintHot()};
+const backupMetrics='https://chipfolio-metrics-lindbog.scenicbug6.chatgpt.site/counts';
+let activeMetrics=metricsURL;
+async function loadTotals(url,body){
+  const res=await fetch(url,{method:body?'POST':'GET',body,keepalive:!!body,credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(9000)});
+  if(!res.ok)throw Error();
+  const rows=await res.json();
+  if(!Array.isArray(rows))throw Error();
+  return rows;
+}
 async function syncCounts(body){
  const ticket=++seq;
  try{
-   const res=await fetch(metricsURL,{method:body?'POST':'GET',body,keepalive:!!body,credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
-   if(!res.ok)throw Error();
-   const rows=await res.json();
+   let rows;
+   if(body) {
+     await initialMetrics;
+     rows=await loadTotals(activeMetrics,body);
+   } else {
+     try{rows=await loadTotals(metricsURL);activeMetrics=metricsURL}
+     catch{rows=await loadTotals(backupMetrics);activeMetrics=backupMetrics}
+   }
    if(ticket<applied)return;
    counts=new Map(rows.map(n=>[n.id,n]));applied=ticket;paintHot();
  }catch{
@@ -132,7 +146,7 @@ function hit(d,type){
  if(now-(hits.get(key)||0)<3000)return;
  hits.set(key,now);syncCounts(key);
 }
-paintHot();syncCounts();
+paintHot();const initialMetrics=syncCounts();
 setInterval(()=>{if(!document.hidden)syncCounts()},60000);
 
 function row(d,words){
