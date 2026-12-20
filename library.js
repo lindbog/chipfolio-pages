@@ -113,12 +113,21 @@ function totals(id){
  const n=counts?.get(id);
  return counts?(localOnly?'本机 · ':'')+'浏览 '+(n?.views||0)+'　下载 '+(n?.downloads||0):'浏览 —　下载 —';
 }
+let hotMetric='weekV';
+for(const metric of ['weekV','weekD']){
+ $(metric).onclick=()=>{
+   if(metric===hotMetric)return;
+   hotMetric=metric;expanded=false;paintHot();
+ };
+}
 function paintHot(){
+ const label=hotMetric==='weekV'?'浏览':'下载点击';
+ for(const metric of ['weekV','weekD'])$(metric).setAttribute('aria-pressed',metric===hotMetric);
  document.querySelector('.hotHead strong').textContent=localOnly?'本机热门榜':'热门榜';
  const list=$('leaders');
  list.replaceChildren();
- const top=[...(counts?.values()||[])].filter(n=>byId.get(n.id)?.t==='技术手册'&&n.weekV+n.weekD>0)
- .sort((a,b)=>b.weekV+b.weekD-a.weekV-a.weekD||b.weekD-a.weekD||a.id.localeCompare(b.id)).slice(0,10);
+ const top=[...(counts?.values()||[])].filter(n=>byId.get(n.id)?.t==='技术手册'&&n[hotMetric]>0)
+ .sort((a,b)=>b[hotMetric]-a[hotMetric]||a.id.localeCompare(b.id)).slice(0,10);
  $('hotToggle').hidden=top.length<=3;
  $('hotToggle').textContent=expanded?'收起 ↑':'展开前十 ↓';
  $('hotToggle').setAttribute('aria-expanded',expanded);
@@ -127,11 +136,11 @@ function paintHot(){
    b.innerHTML='<em></em><strong></strong><span></span>';
    b.firstChild.textContent=String(i+1).padStart(2,'0');
    b.children[1].textContent=d.title;b.title=d.title;
-   b.lastChild.textContent='浏览 '+n.weekV+' · 下载 '+n.weekD;
+   b.lastChild.textContent=n[hotMetric]+' 次'+label;
    b.onclick=()=>openReader(d);list.append(b);
  });
- $('hotInfo').textContent=counts?(top.length?'技术手册按近 7 天浏览与下载点击之和排名 · 下方资料显示累计次数':'近 7 天暂无手册浏览或下载记录 · 下方为累计次数'):'正在加载全站统计…';
- if(localOnly)$('hotInfo').textContent='全站统计暂不可用，仅显示此浏览器的记录 · '+(top.length?'按近 7 天浏览与下载点击之和排名':'打开手册后即可查看排名');
+ const description=top.length?'按近 7 天技术手册'+label+'次数排名':'近 7 天暂无技术手册'+label+'记录';
+ $('hotInfo').textContent=counts?(localOnly?'全站统计暂不可用，仅显示本机记录 · ':'')+description+' · 下方资料显示累计次数':'正在加载全站统计…';
  document.querySelectorAll('.meter').forEach(el=>el.textContent=totals(el.dataset.doc));
 }
 $('hotToggle').onclick=()=>{expanded=!expanded;paintHot()};

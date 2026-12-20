@@ -217,3 +217,8 @@ article .file:hover{background:none}
 #leaders span,#hotInfo,.meter{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .meter{margin-top:5px;color:var(--teal)}
 @media(max-width:900px){#leaders{grid-template-columns:1fr}#hot{padding:12px}}
+.hotHead{flex-wrap:wrap}
+.hotTabs{display:flex;gap:3px;background:var(--soft);padding:3px;border-radius:10px}
+.hotTabs button{font-size:13px;color:var(--muted);padding:7px 12px;border-radius:8px}
+.hotTabs button[aria-pressed=true]{background:var(--teal);color:var(--paper);font-weight:600}
+@media(max-width:600px){.hotTabs{order:1;width:100%}.hotTabs button{flex:1}}
