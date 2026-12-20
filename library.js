@@ -88,7 +88,7 @@ function resume(){
   $('resume').querySelector('b').textContent=d.title;
   $('resume').onclick=()=>openReader(d);
 }
-const metricsURL='https://stats.lindbog-esource.loc.cc/counts';
+
 let localOnly=false;
 const todayIndex=()=>Math.floor((Date.now()+28800000)/86400000);
 function deviceData(d,type){
@@ -108,7 +108,7 @@ function deviceData(d,type){
    return [id,{id,views:item.views,downloads:item.downloads,weekV,weekD}];
  }));
 }
-let counts=null,expanded=false,seq=0,applied=0;
+let counts=null,expanded=false;
 function totals(id){
  const n=counts?.get(id);
  return counts?(localOnly?'本机 · ':'')+'浏览 '+(n?.views||0)+'　下载 '+(n?.downloads||0):'浏览 —　下载 —';
@@ -135,31 +135,31 @@ function paintHot(){
  document.querySelectorAll('.meter').forEach(el=>el.textContent=totals(el.dataset.doc));
 }
 $('hotToggle').onclick=()=>{expanded=!expanded;paintHot()};
-const backupMetrics='https://chipfolio-metrics-lindbog.scenicbug6.chatgpt.site/counts';
-let activeMetrics=metricsURL;
-async function loadTotals(url,body){
-  const res=await fetch(url,{method:body?'POST':'GET',body,keepalive:!!body,credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(9000)});
-  if(!res.ok)throw Error();
-  const rows=await res.json();
-  if(!Array.isArray(rows))throw Error();
-  return rows;
+const endpoint='https://ejhntokgoekwsntxnptm.supabase.co/rest/v1/rpc/chipfolio_metrics';
+const publicKey='sb_publishable_Pd6QCsK7z05yOuMPmDi8sg_5n6mvi29';
+async function loadTotals(body){
+ const res=await fetch(endpoint,{
+   method:'POST',headers:{apikey:publicKey,'Content-Type':'application/json'},
+   body:JSON.stringify(body?{event:body}:{}),credentials:'omit',referrerPolicy:'no-referrer',
+   keepalive:!!body,signal:AbortSignal.timeout(10000)
+ });
+ if(!res.ok)throw Error();
+ const rows=await res.json();
+ if(!Array.isArray(rows))throw Error();
+ return rows;
 }
-async function syncCounts(body){
- const ticket=++seq;
- try{
-   let rows;
-   if(body) {
-     await initialMetrics;
-     rows=await loadTotals(activeMetrics,body);
-   } else {
-     try{rows=await loadTotals(metricsURL);activeMetrics=metricsURL}
-     catch{rows=await loadTotals(backupMetrics);activeMetrics=backupMetrics}
+let queue=Promise.resolve();
+function syncCounts(body){
+ queue=queue.then(async()=>{
+   try{
+     const rows=await loadTotals(body);
+     counts=new Map(rows.map(n=>[n.id,n]));localOnly=false;
+   }catch{
+     localOnly=true;counts=deviceData();
    }
-   if(ticket<applied)return;
-   localOnly=false;counts=new Map(rows.map(n=>[n.id,n]));applied=ticket;paintHot();
- }catch{
-   if(ticket>=applied){localOnly=true;counts=deviceData();paintHot()}
- }
+   paintHot();
+ });
+ return queue;
 }
 const hits=new Map();
 function hit(d,type){
@@ -170,7 +170,7 @@ function hit(d,type){
  if(localOnly){counts=saved;paintHot()}
  syncCounts(key);
 }
-paintHot();const initialMetrics=syncCounts();
+paintHot();syncCounts();
 setInterval(()=>{if(!document.hidden)syncCounts()},60000);
 
 function row(d,words){
