@@ -10,18 +10,24 @@ function read(key, fallback) {
 function write(key, value) {
   try {localStorage.setItem(key,JSON.stringify(value));return true} catch {return false}
 }
-const cats=['控制器与开发板','显示与触控','摄像头','模拟与电源','传感器与开关','音频与通信','存储器','电机与机械','其他器件'];
-const catIcons=['cpu','device-desktop','camera','wave-sine','radar','headphones','database','settings-2','components'];
+const cats=['STM32 单片机','安路 FPGA','高云 FPGA','紫光同创 FPGA','控制器与开发板','显示与触控','摄像头','模拟与电源','传感器与开关','音频与通信','存储器','电机与机械','其他器件'];
+const catIcons=['cpu','components','components','components','cpu','device-desktop','camera','wave-sine','radar','headphones','database','settings-2','components'];
 const kinds=['全部资料','技术手册','工程图纸','应用指南','设计库'];
 const scopes=['全部资料','我的收藏','最近查看','我的笔记'];
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/×/g,'x').replace(/[\s_–.－-]/g,'');
 const size=n=>n<1048576?Math.ceil(n/1024)+' KB':(n/1048576).toFixed(1)+' MB';
 const pageCounts=read('chipCounts',{});
-const library=docs.map(d=>{
+const series=$('series');
+series.add(new Option('全部系列',''));
+for(const group of [...new Set(officialCatalog.map(d=>d.group))].sort()){
+ series.add(new Option(group+' · '+officialCatalog.filter(d=>d.group===group).length,group));
+}
+series.onchange=()=>{scope=0;cat=-1;kind=0;query.value='';render()};
+const library=[...docs,...officialCatalog].map(d=>{
   const id=d.u.split('/').pop().split('.')[0], ext=d.u.split('.').pop().toUpperCase();
   const model=d.n.toUpperCase().match(/(?:STM32[A-Z][0-9]{3}|OV[0-9]{4}|GT[0-9]{3,4}|WKS[A-Z0-9]+|RDA[0-9]{4}|LT[0-9]{3})/)?.[0]||'';
   return {...d,id,ext,pdf:ext==='PDF',pages:pageCounts[id]||0,title:d.n,
-    tags:[],model,search:norm([d.f,d.n,d.c,d.t,ext].join('|'))};
+    tags:[],model:d.part||model,search:norm([d.group,d.spec,d.code,d.alias,d.f,d.n,d.c,d.t,ext].join('|'))};
 });
 const byId = new Map(library.map(d=>[d.id,d]));
 const validPaths = new Set(library.map(d=>d.u));
@@ -72,17 +78,17 @@ function closeMenu(){
   document.querySelector('main').inert=false;
 }
 function choose(s,c,term=''){
-  scope=s;cat=c;kind=0;query.value=term;$('order').selectedIndex=0;
+  series.value='';scope=s;cat=c;kind=0;query.value=term;$('order').selectedIndex=0;
   closeMenu();render();window.scrollTo(0,0);
 }
 function sidebar(){
-  const counts=[docs.length,stars.size,recent.length,library.filter(hasNote).length];
-  $('scope').replaceChildren(...scopes.map((x,i)=>button(x,['folders','star','history','notes'][i],cat<0&&scope===i,counts[i],()=>choose(i,-1))));
+  const counts=[library.length,stars.size,recent.length,library.filter(hasNote).length];
+  $('scope').replaceChildren(...scopes.map((x,i)=>button(x,['folders','star','history','notes'][i],cat<0&&!series.value&&scope===i,counts[i],()=>choose(i,-1))));
   $('categories').replaceChildren(...cats.map((x,i)=>button(x,catIcons[i],cat===i,library.filter(d=>d.c===x).length,()=>choose(0,i))));
 }
 function resume(){
   const d=recent.map(u=>library.find(v=>v.u===u)).find(v=>v?.pdf&&progress[v.id]);
-  $('resume').hidden=!d||!d.pages||cat!==-1||scope!==0||kind!==0||!!query.value;
+  $('resume').hidden=!!series.value||!d||!d.pages||cat!==-1||scope!==0||kind!==0||!!query.value;
   if($('resume').hidden)return;
   $('resume').innerHTML=icon('book-2')+'继续阅读<b></b><small>第 '+lastPage(d)+' / '+d.pages+' 页</small>'+icon('chevron-right');
   $('resume').querySelector('b').textContent=d.title;
@@ -97,15 +103,17 @@ function deviceData(d,type){
    const item=data[d.id]??={views:0,downloads:0,days:{}};
    const pair=item.days[day]??=[0,0];
    if(type==='v'){item.views++;pair[0]++}else{item.downloads++;pair[1]++}
-   for(const t in item.days)if(+t<day-6)delete item.days[t];
+   for(const t in item.days)if(+t<day-29)delete item.days[t];
    write('chipUsageV1',data);
  }
  return new Map(Object.entries(data).map(([id,item])=>{
-   let weekV=0,weekD=0;
+   let weekV=0,weekD=0,todayV=0,todayD=0,monthV=0,monthD=0;
    for(const [t,pair] of Object.entries(item.days)){
+     if(+t===day){todayV+=pair[0];todayD+=pair[1]}
+     if(+t>=day-29&&+t<=day){monthV+=pair[0];monthD+=pair[1]}
      if(+t>=day-6&&+t<=day){weekV+=pair[0];weekD+=pair[1]}
    }
-   return [id,{id,views:item.views,downloads:item.downloads,weekV,weekD}];
+   return [id,{id,views:item.views,downloads:item.downloads,weekV,weekD,todayV,todayD,monthV,monthD}];
  }));
 }
 let counts=null,expanded=false;
@@ -113,7 +121,10 @@ function totals(id){
  const n=counts?.get(id);
  return counts?(localOnly?'本机 · ':'')+'浏览 '+(n?.views||0)+'　下载 '+(n?.downloads||0):'浏览 —　下载 —';
 }
-let hotMetric='weekV';
+let hotMetric='weekV',period='week';
+const ranges={today:'今日',week:'近 7 天',month:'近 30 天',all:'总榜'};
+const periods=[...$('periods').querySelectorAll('button')];
+for(const el of periods)el.onclick=()=>{period=el.value;expanded=false;paintHot()};
 for(const metric of ['weekV','weekD']){
  $(metric).onclick=()=>{
    if(metric===hotMetric)return;
@@ -121,13 +132,15 @@ for(const metric of ['weekV','weekD']){
  };
 }
 function paintHot(){
+ for(const el of periods)el.setAttribute('aria-pressed',el.value===period);
+ const key=period==='all'?(hotMetric==='weekV'?'views':'downloads'):period+hotMetric.slice(-1);
  const label=hotMetric==='weekV'?'浏览':'下载点击';
  for(const metric of ['weekV','weekD'])$(metric).setAttribute('aria-pressed',metric===hotMetric);
  document.querySelector('.hotHead strong').textContent=localOnly?'本机热门榜':'热门榜';
  const list=$('leaders');
  list.replaceChildren();
- const top=[...(counts?.values()||[])].filter(n=>byId.get(n.id)?.t==='技术手册'&&n[hotMetric]>0)
- .sort((a,b)=>b[hotMetric]-a[hotMetric]||a.id.localeCompare(b.id)).slice(0,10);
+ const top=[...(counts?.values()||[])].filter(n=>byId.get(n.id)?.t==='技术手册'&&n[key]>0)
+ .sort((a,b)=>b[key]-a[key]||a.id.localeCompare(b.id)).slice(0,10);
  $('hotToggle').hidden=top.length<=3;
  $('hotToggle').textContent=expanded?'收起 ↑':'展开前十 ↓';
  $('hotToggle').setAttribute('aria-expanded',expanded);
@@ -136,15 +149,15 @@ function paintHot(){
    b.innerHTML='<em></em><strong></strong><span></span>';
    b.firstChild.textContent=String(i+1).padStart(2,'0');
    b.children[1].textContent=d.title;b.title=d.title;
-   b.lastChild.textContent=n[hotMetric]+' 次'+label;
+   b.lastChild.textContent=n[key]+' 次'+label;
    b.onclick=()=>openReader(d);list.append(b);
  });
- const description=top.length?'按近 7 天技术手册'+label+'次数排名':'近 7 天暂无技术手册'+label+'记录';
+ const description=top.length?ranges[period]+' · 按技术手册'+label+'次数排名':ranges[period]+'暂无技术手册'+label+'记录';
  $('hotInfo').textContent=counts?(localOnly?'全站统计暂不可用，仅显示本机记录 · ':'')+description+' · 下方资料显示累计次数':'正在加载全站统计…';
  document.querySelectorAll('.meter').forEach(el=>el.textContent=totals(el.dataset.doc));
 }
 $('hotToggle').onclick=()=>{expanded=!expanded;paintHot()};
-const endpoint='https://ejhntokgoekwsntxnptm.supabase.co/rest/v1/rpc/chipfolio_metrics';
+const endpoint='https://ejhntokgoekwsntxnptm.supabase.co/rest/v1/rpc/chipfolio_periods';
 const publicKey='sb_publishable_Pd6QCsK7z05yOuMPmDi8sg_5n6mvi29';
 async function loadTotals(body){
  const res=await fetch(endpoint,{
@@ -186,7 +199,7 @@ function row(d,words){
   const el=document.createElement('article'), k=kinds.indexOf(d.t);
   el.className='k'+k;
   const page=notePages(d).find(p=>words.some(w=>norm(noteText(d,p)).includes(w))) || (scope===3?notePages(d)[0]:0);
-  const info=[d.ext,d.pages?d.pages+' 页':'',size(d.s)].filter(Boolean);
+  const info=[d.part?d.code:d.ext,d.pages?d.pages+' 页':'',size(d.s)].filter(Boolean);
   el.innerHTML='<a class="file"><div class="thumb"></div><div class="title"><b></b><small></small></div></a>'+
     '<span class="badge">'+d.t+'</span><span class="cat">'+d.c+'</span><span class="size">'+size(d.s)+'</span>'+
     '<div class="actions"><button></button><a>'+icon('download')+'</a></div>';
@@ -201,6 +214,14 @@ function row(d,words){
   meter.className='meter';meter.dataset.doc=d.id;
   meter.textContent=totals(d.id);small.after(meter);
   small.textContent=(grid?'':d.t+' · ')+(grid||matchMedia('(max-width:1130px)').matches?info:info.slice(0,-1)).join(' · ');
+  if(d.part){
+    small.textContent='HTML · '+d.spec;
+    const source=document.createElement('a');
+    source.href=d.source;source.target='_blank';source.rel='noopener noreferrer';
+    source.className='factory';source.textContent=d.code+' · '+(d.source.endsWith('.pdf')?'原厂 PDF':'原厂资料')+' ↗';
+    source.onclick=()=>{hit(d,'v');remember(d);sidebar()};
+    el.insertBefore(source,el.querySelector('.actions'));
+  }
   if(hasNote(d)){
     const mark=document.createElement('span');
     mark.className='noted';mark.innerHTML=icon('notes');mark.title='有笔记';
@@ -218,6 +239,11 @@ function row(d,words){
   a.title=d.f;a.href=dl.href=d.u;
   dl.download=d.f;dl.title='下载 '+d.f;dl.setAttribute('aria-label',dl.title);
   dl.onclick=()=>{hit(d,"d");remember(d);sidebar()};
+  if(d.part){
+    a.target='_blank';a.rel='noopener';a.onclick=()=>{hit(d,'v');remember(d);sidebar()};
+    starButton(el.querySelector('button'),d,()=>scope===1?render():sidebar());
+    return el;
+  }
   if(d.pdf) {a.target='_blank';a.rel='noopener'} else a.download=d.f;
   a.onclick=e=>{
     if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey){hit(d,d.pdf?'v':'d');return;}
@@ -229,13 +255,13 @@ function row(d,words){
 function render(){
   sidebar();resume();
   const words=tokens(query.value);
-  const base=library.filter(d=>(cat<0||d.c===cats[cat])&&
+  const base=library.filter(d=>(!series.value||d.group===series.value)&&(cat<0||d.c===cats[cat])&&
     [true,stars.has(d.u),recent.includes(d.u),hasNote(d)][scope]&&matches(d,words));
   $('types').replaceChildren(...kinds.map((x,i)=>button(x,null,i===kind,i?base.filter(d=>d.t===x).length:base.length,()=>{kind=i;render()})));
   const shown=base.filter(d=>!kind||d.t===kinds[kind]);
   const order=$('order').selectedIndex;
   if(order||scope===2)shown.sort((a,b)=>[recent.indexOf(a.u)-recent.indexOf(b.u),a.title.localeCompare(b.title,'zh'),b.s-a.s,a.s-b.s,b.pages-a.pages][order]);
-  $('place').textContent=cat<0?scopes[scope]:cats[cat];
+  $('place').textContent=series.value||(cat<0?scopes[scope]:cats[cat]);
   $('heading').textContent=words.length?'搜索结果':$('place').textContent;
   $('num').textContent=shown.length+' 份';
   $('results').classList.toggle('cards',grid);
@@ -246,7 +272,7 @@ function render(){
   $('results').hidden=!shown.length;$('empty').hidden=!!shown.length;
   $('empty').querySelector('p').textContent=scope===1&&!stars.size?'点击星标收藏常用资料。':scope===2&&!recent.length?'打开或下载资料后，这里会显示最近 30 份记录。':scope===3&&!library.some(hasNote)?'打开资料后，可以给当前页添加笔记。':'没有匹配的资料，试试其他型号或分类。';
   $('items').replaceChildren(...shown.map(d=>row(d,words)));
-  $('quick').replaceChildren(...['STM32','OV2640','FPGA','GT911'].map(key=>
+  $('quick').replaceChildren(...['STM32','FPGA','安路','高云','紫光同创','OV2640','GT911'].map(key=>
     button(key,null,query.value===key,null,()=>choose(0,-1,query.value===key?'':key))));
 }
 function theme(){

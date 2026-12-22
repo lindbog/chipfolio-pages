@@ -222,3 +222,17 @@ article .file:hover{background:none}
 .hotTabs button{font-size:13px;color:var(--muted);padding:7px 12px;border-radius:8px}
 .hotTabs button[aria-pressed=true]{background:var(--teal);color:var(--paper);font-weight:600}
 @media(max-width:600px){.hotTabs{order:1;width:100%}.hotTabs button{flex:1}}
+#quick{flex-wrap:wrap}
+#periods button{white-space:nowrap}
+#seriesBar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:15px 0 4px;font-size:14px}
+#seriesBar label{font-weight:600}
+#series{padding:8px 12px;background:var(--paper);color:var(--ink);border:1px solid var(--edge);border-radius:9px;max-width:100%}
+#seriesBar small{color:var(--muted)}
+.factory{color:var(--teal);font-size:12px;width:fit-content;max-width:100%;line-height:1.5}
+.factory:hover{text-decoration:underline}
+#results:not(.cards) .factory{grid-column:1;grid-row:2;margin:-8px 0 10px}
+#results:not(.cards) article:has(.factory){row-gap:0}
+.cards .factory{order:1;margin:0 10px 10px 16px;padding-right:35px}
+.cards article:has(.factory) .cat{padding-bottom:4px}
+@media(max-width:850px){#periods{width:100%;order:2}#periods button{flex:1;padding-inline:4px}}
+@media(max-width:600px){#seriesBar{gap:7px}#seriesBar small{display:block;width:100%}#periods button{font-size:12px}.cards .factory{margin-left:9px}}

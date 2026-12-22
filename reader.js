@@ -318,6 +318,7 @@ $('info').onclick=()=>{
 };
 $('fold').onclick=()=>setDetails(false);
 function openReader(d,p=lastPage(d),note=false){
+  if(d.part){hit(d,'v');remember(d);sidebar();window.open(d.u,'_blank','noopener');return}
   const page=clamp(Math.floor(+p)||1,1,d.pdf?d.pages||100000:1);
   if(!reader.open)returnFocus=document.activeElement;
   endCompare();primary?.destroy();
@@ -341,7 +342,7 @@ function syncPage(){
 }
 function fromLink(){
   const values=new URLSearchParams(location.hash.slice(1)), d=byId.get(values.get('read'));
-  if(d){openReader(d,values.get('p')||1);syncPage()}
+  if(d&&!d.part){openReader(d,values.get('p')||1);syncPage()}
   else if(reader.open)reader.close();
 }
 function exitReader(){

@@ -6,12 +6,13 @@
   <meta name="theme-color" content="#0a3741">
   <title>芯册 · 电子资料库</title>
   <link rel="icon" href="chip.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="ui.css?v=5">
+  <link rel="stylesheet" href="ui.css?v=8">
   <link rel="stylesheet" href="reader.css?v=4">
   <script defer src="data.js"></script>
   <script defer src="icons.js?v=4"></script>
-  <script defer src="library.js?v=7"></script>
-  <script defer src="reader.js?v=4"></script>
+  <script defer src="catalog.js?v=8"></script>
+  <script defer src="library.js?v=8"></script>
+  <script defer src="reader.js?v=8"></script>
 </head>
 <body>
 <aside id="rail" aria-label="资料导航">
@@ -22,6 +23,7 @@
   <footer>
     界面参考 <a href="https://github.com/tabler/tabler">Tabler</a> · <a href="https://github.com/tabler/tabler-icons/tree/v3.35.0">Tabler Icons</a><br>
     © 2020–2025 Paweł Kuna · <a href="Tabler-Icons-LICENSE.txt">MIT</a><br>
+    引脚数据 <a href="https://github.com/embassy-rs/stm32-data-generated">Embassy</a> · <a href="Embassy-LICENSE.txt">许可</a><br>
     阅读器 <a href="https://github.com/mozilla/pdf.js">Mozilla PDF.js</a> · <a href="vendor/pdfjs/credits.txt">许可</a>
   </footer>
 </aside>
@@ -39,14 +41,18 @@
     <div id="quick" aria-label="快捷搜索"></div>
   </section>
   <section id="hot">
-    <div class="hotHead"><strong>热门榜</strong><span>近 7 天</span><div class="hotTabs" role="group" aria-label="热门榜类型">
+    <div class="hotHead"><strong>热门榜</strong><div class="hotTabs" role="group" aria-label="热门榜类型">
       <button id="weekV" aria-pressed="true">浏览热门</button>
       <button id="weekD" aria-pressed="false">下载热门</button>
+    </div>
+    <div id="periods" class="hotTabs" role="group" aria-label="榜单时间" title="按北京时间自然日统计">
+      <button value="today">今日</button><button value="week">近7天</button><button value="month">近30天</button><button value="all">总榜</button>
     </div><button id="hotToggle" aria-expanded="false">展开前十 ↓</button></div>
     <div id="leaders"></div>
     <small id="hotInfo" role="status">正在加载全站统计…</small>
   </section>
   <button id="resume" hidden></button>
+  <div id="seriesBar"><label for="series">芯片速查</label><select id="series" aria-label="芯片系列"></select><small>站内速查表可离线下载，完整手册见原厂入口。</small></div>
   <div id="types" role="group" aria-label="文档类型"></div>
   <div class="tools">
     <h2 id="heading"></h2><span id="num" aria-live="polite"></span>
