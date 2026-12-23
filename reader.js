@@ -261,7 +261,7 @@ function option(d,handler){
 }
 function alternatives(){
   const d=primary.d;
-  const score=v=>aligned(v)?2:v.c===d.c?1:0;
+  const score=v=>aligned(v)?3:v.group===d.group?2:v.c===d.c?1:0;
   return library.filter(x=>x!==d).sort((a,b)=>score(b)-score(a));
 }
 function updateDetails(){

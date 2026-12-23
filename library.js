@@ -10,25 +10,59 @@ function read(key, fallback) {
 function write(key, value) {
   try {localStorage.setItem(key,JSON.stringify(value));return true} catch {return false}
 }
-const cats=['STM32 单片机','安路 FPGA','高云 FPGA','紫光同创 FPGA','控制器与开发板','显示与触控','摄像头','模拟与电源','传感器与开关','音频与通信','存储器','电机与机械','其他器件'];
-const catIcons=['cpu','components','components','components','cpu','device-desktop','camera','wave-sine','radar','headphones','database','settings-2','components'];
+const cats=categories.map(x=>x.name);
+const catIcons=categories.map(x=>x.icon);
 const kinds=['全部资料','技术手册','工程图纸','应用指南','设计库'];
 const scopes=['全部资料','我的收藏','最近查看','我的笔记'];
 const norm=s=>s.normalize('NFKC').toLowerCase().replace(/×/g,'x').replace(/[\s_–.－-]/g,'');
 const size=n=>n<1048576?Math.ceil(n/1024)+' KB':(n/1048576).toFixed(1)+' MB';
 const pageCounts=read('chipCounts',{});
 const series=$('series');
-series.add(new Option('全部系列',''));
-for(const group of [...new Set(officialCatalog.map(d=>d.group))].sort()){
- series.add(new Option(group+' · '+officialCatalog.filter(d=>d.group===group).length,group));
-}
-series.onchange=()=>{scope=0;cat=-1;kind=0;query.value='';render()};
 const library=[...docs,...officialCatalog].map(d=>{
   const id=d.u.split('/').pop().split('.')[0], ext=d.u.split('.').pop().toUpperCase();
   const model=d.n.toUpperCase().match(/(?:STM32[A-Z][0-9]{3}|OV[0-9]{4}|GT[0-9]{3,4}|WKS[A-Z0-9]+|RDA[0-9]{4}|LT[0-9]{3})/)?.[0]||'';
+  const original=d.c;
+  const keyword=({'23f81c2c46e1':'LTST-C190YKT LED 黄灯','66c734e83c79':'接触式图像传感器 CIS','db181540efe5':'石英谐振器 8MHz'})[id];
+  d={...d,...classify(d,id)};
   return {...d,id,ext,pdf:ext==='PDF',pages:pageCounts[id]||0,title:d.n,
-    tags:[],model:d.part||model,search:norm([d.group,d.spec,d.code,d.alias,d.f,d.n,d.c,d.t,ext].join('|'))};
+    tags:[],model:d.part||model,search:norm([original,keyword,d.group,d.spec,d.code,d.alias,d.f,d.n,d.c,d.t,ext].join('|'))};
 });
+const branches=cats.map((name,i)=>{
+ const docs=library.filter(d=>d.c===name);
+ const children=[...new Set(docs.map(d=>d.group))].sort((a,b)=>a.localeCompare(b,'zh',{numeric:true}));
+ return {name,docs,children};
+});
+const vendors=['安路','高云','紫光同创','AMD / Xilinx','通用原理图'];
+branches[1].children.sort((a,b)=>vendors.indexOf(a)-vendors.indexOf(b));
+let leaf='';
+function filterBranch(){
+ const bar=$('seriesBar'),chips=$('children');
+ const branch=branches[cat];
+ const options=branch?[branch]:branches;
+ series.replaceChildren(new Option(branch?'全部'+(cat===0?'系列':'子类'):'全部器件',''));
+ for(const b of options){
+   const set=document.createElement('optgroup');set.label=b.name;
+   for(const name of b.children)set.append(new Option(name+' · '+b.docs.filter(d=>d.group===name).length,name));
+   series.append(set);
+ }
+ series.value=leaf;
+ const inline=branch&&branch.children.length<=7;
+ chips.hidden=!inline;series.hidden=!!inline;
+ $('branchName').textContent=branch?branch.name:'分类直达';
+ $('clearBranch').hidden=!branch;
+ chips.replaceChildren();
+ if(inline)for(const name of ['',...branch.children]){
+   chips.append(button(name||'全部',null,name===leaf,branch.docs.filter(d=>!name||d.group===name).length,()=>selectGroup(name)));
+ }
+ bar.hidden=scope!==0;
+ $('hot').hidden=!!branch||scope!==0||!!query.value.trim();
+}
+function selectGroup(name){
+ if(name)cat=branches.findIndex(b=>b.children.includes(name));
+ leaf=name;kind=0;query.value='';render();
+}
+series.onchange=()=>selectGroup(series.value);
+$('clearBranch').onclick=()=>choose(0,-1);
 const byId = new Map(library.map(d=>[d.id,d]));
 const validPaths = new Set(library.map(d=>d.u));
 const safePaths = arr => Array.isArray(arr)? [...new Set(arr.filter(u=>validPaths.has(u)))]:[];
@@ -78,17 +112,24 @@ function closeMenu(){
   document.querySelector('main').inert=false;
 }
 function choose(s,c,term=''){
-  series.value='';scope=s;cat=c;kind=0;query.value=term;$('order').selectedIndex=0;
+  leaf='';scope=s;cat=c;kind=0;query.value=term;$('order').selectedIndex=0;
   closeMenu();render();window.scrollTo(0,0);
 }
 function sidebar(){
   const counts=[library.length,stars.size,recent.length,library.filter(hasNote).length];
-  $('scope').replaceChildren(...scopes.map((x,i)=>button(x,['folders','star','history','notes'][i],cat<0&&!series.value&&scope===i,counts[i],()=>choose(i,-1))));
-  $('categories').replaceChildren(...cats.map((x,i)=>button(x,catIcons[i],cat===i,library.filter(d=>d.c===x).length,()=>choose(0,i))));
+  $('scope').replaceChildren(...scopes.map((x,i)=>button(x,['folders','star','history','notes'][i],cat<0&&!leaf&&scope===i,counts[i],()=>choose(i,-1))));
+  const nav=$('categories');nav.replaceChildren();
+  branches.forEach(({name,docs},i)=>{
+    const section=sections.find(([start])=>start===i);
+    if(section){const h=document.createElement('h3');h.textContent=section[1];nav.append(h)}
+    const parent=button(name,catIcons[i],cat===i,docs.length,()=>choose(0,i));
+    if(cat===i)parent.setAttribute('aria-current','true');
+    nav.append(parent);
+  });
 }
 function resume(){
   const d=recent.map(u=>library.find(v=>v.u===u)).find(v=>v?.pdf&&progress[v.id]);
-  $('resume').hidden=!!series.value||!d||!d.pages||cat!==-1||scope!==0||kind!==0||!!query.value;
+  $('resume').hidden=!!leaf||!d||!d.pages||cat!==-1||scope!==0||kind!==0||!!query.value;
   if($('resume').hidden)return;
   $('resume').innerHTML=icon('book-2')+'继续阅读<b></b><small>第 '+lastPage(d)+' / '+d.pages+' 页</small>'+icon('chevron-right');
   $('resume').querySelector('b').textContent=d.title;
@@ -201,7 +242,7 @@ function row(d,words){
   const page=notePages(d).find(p=>words.some(w=>norm(noteText(d,p)).includes(w))) || (scope===3?notePages(d)[0]:0);
   const info=[d.part?d.code:d.ext,d.pages?d.pages+' 页':'',size(d.s)].filter(Boolean);
   el.innerHTML='<a class="file"><div class="thumb"></div><div class="title"><b></b><small></small></div></a>'+
-    '<span class="badge">'+d.t+'</span><span class="cat">'+d.c+'</span><span class="size">'+size(d.s)+'</span>'+
+    '<span class="badge">'+d.t+'</span><span class="cat">'+d.group+'</span><span class="size">'+size(d.s)+'</span>'+
     '<div class="actions"><button></button><a>'+icon('download')+'</a></div>';
   const [a,dl]=el.querySelectorAll('a'), thumb=el.querySelector('.thumb');
   thumb.innerHTML=icon(catIcons[cats.indexOf(d.c)]);
@@ -253,15 +294,15 @@ function row(d,words){
   return el;
 }
 function render(){
-  sidebar();resume();
+  sidebar();resume();filterBranch();
   const words=tokens(query.value);
-  const base=library.filter(d=>(!series.value||d.group===series.value)&&(cat<0||d.c===cats[cat])&&
+  const base=library.filter(d=>(!leaf||d.group===leaf)&&(cat<0||d.c===cats[cat])&&
     [true,stars.has(d.u),recent.includes(d.u),hasNote(d)][scope]&&matches(d,words));
   $('types').replaceChildren(...kinds.map((x,i)=>button(x,null,i===kind,i?base.filter(d=>d.t===x).length:base.length,()=>{kind=i;render()})));
   const shown=base.filter(d=>!kind||d.t===kinds[kind]);
   const order=$('order').selectedIndex;
   if(order||scope===2)shown.sort((a,b)=>[recent.indexOf(a.u)-recent.indexOf(b.u),a.title.localeCompare(b.title,'zh'),b.s-a.s,a.s-b.s,b.pages-a.pages][order]);
-  $('place').textContent=series.value||(cat<0?scopes[scope]:cats[cat]);
+  $('place').textContent=cat<0?scopes[scope]:cats[cat]+(leaf?' / '+leaf:'');
   $('heading').textContent=words.length?'搜索结果':$('place').textContent;
   $('num').textContent=shown.length+' 份';
   $('results').classList.toggle('cards',grid);
@@ -272,8 +313,8 @@ function render(){
   $('results').hidden=!shown.length;$('empty').hidden=!!shown.length;
   $('empty').querySelector('p').textContent=scope===1&&!stars.size?'点击星标收藏常用资料。':scope===2&&!recent.length?'打开或下载资料后，这里会显示最近 30 份记录。':scope===3&&!library.some(hasNote)?'打开资料后，可以给当前页添加笔记。':'没有匹配的资料，试试其他型号或分类。';
   $('items').replaceChildren(...shown.map(d=>row(d,words)));
-  $('quick').replaceChildren(...['STM32','FPGA','安路','高云','紫光同创','OV2640','GT911'].map(key=>
-    button(key,null,query.value===key,null,()=>choose(0,-1,query.value===key?'':key))));
+  $('quick').replaceChildren(...['STM32','FPGA','OV2640','GT911'].map((key,i)=>
+    button(key,null,i===1?cat===1:query.value===key,null,()=>i===1?choose(0,cat===1?-1:1):choose(0,-1,query.value===key?'':key))));
 }
 function theme(){
   document.documentElement.classList.toggle('dark',dark);

@@ -236,3 +236,14 @@ article .file:hover{background:none}
 .cards article:has(.factory) .cat{padding-bottom:4px}
 @media(max-width:850px){#periods{width:100%;order:2}#periods button{flex:1;padding-inline:4px}}
 @media(max-width:600px){#seriesBar{gap:7px}#seriesBar small{display:block;width:100%}#periods button{font-size:12px}.cards .factory{margin-left:9px}}
+#categories h3{margin:17px 10px 5px;font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.06em}
+#categories button{gap:8px;padding:9px 10px;font-size:14px}
+#categories button:not(.active):hover,#scope button:not(.active):hover{background:var(--soft);color:var(--ink)}
+#categories button.active{box-shadow:inset 3px 0 var(--teal)}
+.top strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#children:not([hidden]){display:flex;flex-wrap:wrap;gap:6px}
+#children button,#clearBranch{border-radius:8px;padding:7px 10px;font-size:13px;background:var(--soft);color:var(--ink)}
+#children button:hover,#clearBranch:hover{color:var(--teal)}
+#children button.active{background:var(--teal);color:white}
+#clearBranch{margin-left:auto;color:var(--teal)}
+@media(max-width:700px){#children{order:3;flex-basis:100%}}

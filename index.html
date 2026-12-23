@@ -6,19 +6,19 @@
   <meta name="theme-color" content="#0a3741">
   <title>芯册 · 电子资料库</title>
   <link rel="icon" href="chip.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="ui.css?v=8">
+  <link rel="stylesheet" href="ui.css?v=9">
   <link rel="stylesheet" href="reader.css?v=4">
   <script defer src="data.js"></script>
   <script defer src="icons.js?v=4"></script>
   <script defer src="catalog.js?v=8"></script>
-  <script defer src="library.js?v=8"></script>
-  <script defer src="reader.js?v=8"></script>
+  <script defer src="categories.js?v=9"></script>
+  <script defer src="library.js?v=9"></script>
+  <script defer src="reader.js?v=9"></script>
 </head>
 <body>
 <aside id="rail" aria-label="资料导航">
   <div class="brand"><img src="chip.svg" width="36" height="36" alt="">芯册 <span>CHIPFOLIO</span><button id="close" data-icon="x" aria-label="关闭菜单"></button></div>
   <nav id="scope" aria-label="资料范围"></nav>
-  <h3>器件分类</h3>
   <nav id="categories" aria-label="器件分类"></nav>
   <footer>
     界面参考 <a href="https://github.com/tabler/tabler">Tabler</a> · <a href="https://github.com/tabler/tabler-icons/tree/v3.35.0">Tabler Icons</a><br>
@@ -52,7 +52,11 @@
     <small id="hotInfo" role="status">正在加载全站统计…</small>
   </section>
   <button id="resume" hidden></button>
-  <div id="seriesBar"><label for="series">芯片速查</label><select id="series" aria-label="芯片系列"></select><small>站内速查表可离线下载，完整手册见原厂入口。</small></div>
+  <div id="seriesBar">
+    <strong id="branchName"></strong><select id="series" aria-label="器件子类与系列"></select>
+    <div id="children" role="group" aria-label="按子类筛选"></div>
+    <button id="clearBranch" hidden>清除分类</button>
+  </div>
   <div id="types" role="group" aria-label="文档类型"></div>
   <div class="tools">
     <h2 id="heading"></h2><span id="num" aria-live="polite"></span>
